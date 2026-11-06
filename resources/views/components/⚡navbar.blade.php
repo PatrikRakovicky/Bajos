@@ -2,16 +2,13 @@
 
 use Livewire\Component;
 
-new class extends Component {
-    //
-};
+new class extends Component {};
 ?>
 
 <x-wirekit::navbar :sticky="true" class="px-4 sm:px-6 lg:px-8">
     <x-slot:brand>
-        <a href="/" aria-label="Bajoš domov" class="inline-flex shrink-0 items-center">
-            <img src="/svg/bajos-logo.svg" alt="Bajoš logo" class="h-8 w-auto">
-        </a>
+        <x-wirekit::brand logo="/svg/bajos-logo.svg" darkLogo="/svg/bajos-logo-dark.svg"
+            aria-label="Bajoš domov" href="/" size="md" />
     </x-slot:brand>
 
     <div class="min-w-0 flex-1 px-4 sm:px-6">
@@ -32,11 +29,13 @@ new class extends Component {
 
     <x-slot:actions>
         <div class="flex shrink-0 items-center gap-2">
-            <x-wirekit::button href="{{ route('login') }}" type="button" intent="neutral" surface="ghost" size="sm">
+            <x-wirekit::theme-controller size="md" />
+
+            <x-wirekit::button href="{{ route('login') }}" type="button" intent="neutral" size="sm">
                 Prihlásiť sa
             </x-wirekit::button>
 
-            <x-wirekit::button href=" {{ route('register') }} " type="button" size="sm">
+            <x-wirekit::button href="{{ route('register') }}" type="button" size="sm">
                 Registrovať sa
             </x-wirekit::button>
         </div>

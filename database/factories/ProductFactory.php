@@ -12,16 +12,16 @@ class ProductFactory extends Factory
     {
         $category = Category::inRandomOrder()->first();
 
-        $subcategory = $category->subcategories()->inRandomOrder()->first();
+        $subcategory = $category?->subcategories()->inRandomOrder()->first();
 
         return [
             'user_id' => User::inRandomOrder()->value('id') ?? User::factory(),
-            'category_id' => $category->id,
+            'category_id' => $category?->id ?? Category::factory(),
             'subcategory_id' => $subcategory?->id,
-            'title' => ucfirst(fake()->words(3, true)),
+            'title' => fake()->words(3, true),
             'description' => fake()->paragraphs(2, true),
             'price' => fake()->randomFloat(2, 5, 2000),
-            'image' => null,
+            'image' => fake()->imageUrl(640, 480, 'technics', true),
         ];
     }
 }

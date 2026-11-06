@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Subcategory;
 use App\Models\User;
+use App\Models\Review;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -21,9 +22,26 @@ class DatabaseSeeder extends Seeder
             'email' => 'test@example.com',
         ]);
 
-        User::factory(9)->create();
+        $users = User::factory(9)->create();
+
+        $allUsers = $users->prepend($testUser);
+
+        foreach ($allUsers as $user) {
+            $reviewers = $allUsers
+                ->where('id', '!=', $user->id)
+                ->shuffle()
+                ->take(rand(2, 8));
+
+            foreach ($reviewers as $reviewer) {
+                Review::factory()->create([
+                    'reviewer_id' => $reviewer->id,
+                    'reviewed_user_id' => $user->id,
+                ]);
+            }
+        }
 
         $electronics = Category::where('slug', 'elektronika')->firstOrFail();
+
         $phones = Subcategory::where('category_id', $electronics->id)
             ->where('slug', 'mobilne-telefony')
             ->firstOrFail();

@@ -23,144 +23,128 @@ new class extends Component {
 };
 ?>
 
-<div class="min-h-screen bg-background text-foreground">
-    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <section
-            class="overflow-hidden rounded-3xl border border-border bg-card px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
-            <div class="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10">
-                <div class="max-w-xl">
-                    <h1 class="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-                        Dobré veci si zaslúžia
-                        <span class="text-primary">nový príbeh.</span>
-                    </h1>
+<x-wirekit::stack>
+    <x-wirekit::container max="xl" class="py-8 sm:py-10">
+        <x-wirekit::stack gap="none">
+            <x-wirekit::hero layout="lead" size="md" class="rounded-3xl p-6 sm:p-8">
+                <x-slot:title>
+                    Dobré veci si zaslúžia
+                    <span class="block" style="color: var(--color-wk-accent) !important;">nový príbeh.</span>
+                </x-slot:title>
 
-                    <p class="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-                        Objav výhodné kúsky z druhej ruky alebo predaj veci,
-                        ktoré už nepotrebuješ.
-                    </p>
+                <x-slot:lede>
+                    <span class="mt-6 block">Objav výhodné kúsky z druhej ruky alebo predaj veci, ktoré už
+                        nepotrebuješ.</span>
+                </x-slot:lede>
 
-                    <div class="mt-5 flex flex-wrap gap-3">
-                        <x-wirekit::button>
+                <x-slot:actions>
+                    <x-wirekit::row class="flex-wrap" gap="sm">
+                        <x-wirekit::button size="lg">
                             <x-slot:iconLeft>
                                 <x-wirekit::icon name="shopping-bag" size="sm" />
                             </x-slot:iconLeft>
                             Objaviť ponuku
                         </x-wirekit::button>
 
-                        <x-wirekit::button intent="neutral" surface="outline">
+                        <x-wirekit::button size="lg" intent="neutral" surface="outline">
                             <x-slot:iconLeft>
                                 <x-wirekit::icon name="plus-circle" size="sm" />
                             </x-slot:iconLeft>
                             Pridať inzerát
                         </x-wirekit::button>
-                    </div>
-                </div>
-            </div>
-        </section>
+                    </x-wirekit::row>
+                </x-slot:actions>
+            </x-wirekit::hero>
 
+            <x-wirekit::stack class="mt-12 sm:mt-16" gap="md">
+                <x-wirekit::stack gap="xs">
+                    <x-wirekit::heading level="2" size="2xl" weight="bold" class="tracking-tight sm:text-3xl">
+                        Čo dnes hľadáš?
+                    </x-wirekit::heading>
+                    <x-wirekit::text size="sm" intent="muted" class="sm:text-base">
+                        Od každodenných kúskov až po nečakané poklady.
+                    </x-wirekit::text>
+                </x-wirekit::stack>
 
-        <section class="mt-12 sm:mt-16">
-            <div>
-                <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">
-                    Čo dnes hľadáš?
-                </h2>
-                <p class="mt-2 text-sm text-muted-foreground sm:text-base">
-                    Od každodenných kúskov až po nečakané poklady.
-                </p>
-            </div>
+                <x-wirekit::grid cols="2 sm:3 lg:6" gap="sm">
+                    @foreach ($this->categories as $category)
+                        <livewire:category-card :category="$category" :key="'category-' . $category->id" />
+                    @endforeach
+                </x-wirekit::grid>
+            </x-wirekit::stack>
 
-            <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                @foreach ($this->categories as $category)
-                    <a href="{{ route('category.show', $category->slug) }}" wire:navigate class="group block">
-                        <x-wirekit::card surface="outline" class="h-full transition-colors group-hover:bg-muted/40">
-                            <x-wirekit::card.body class="p-4 sm:p-5">
-                                <x-wirekit::stack gap="md" align="start">
-                                    <div
-                                        class="flex size-11 items-center justify-center rounded-xl bg-muted/60 text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                                        <x-wirekit::icon :name="$category->category_icon ?? 'squares-2x2'" size="lg" />
-                                    </div>
+            <x-wirekit::stack class="mt-12 sm:mt-16" gap="md">
+                <x-wirekit::row class="flex-col sm:flex-row sm:items-end sm:justify-between" gap="sm">
+                    <x-wirekit::stack gap="xs">
+                        <x-wirekit::heading level="2" size="2xl" weight="bold"
+                            class="tracking-tight sm:text-3xl">
+                            Najnovšie kúsky
+                        </x-wirekit::heading>
+                        <x-wirekit::text size="sm" intent="muted" class="sm:text-base">
+                            Čerstvé prírastky, ktoré si zaslúžia druhú šancu.
+                        </x-wirekit::text>
+                    </x-wirekit::stack>
 
-                                    <x-wirekit::heading level="3" size="md" weight="semibold">
-                                        {{ $category->category_name }}
-                                    </x-wirekit::heading>
-                                </x-wirekit::stack>
-                            </x-wirekit::card.body>
+                    <x-wirekit::button intent="neutral" surface="ghost" size="sm">
+                        Zobraziť všetky
+                        <x-slot:iconRight>
+                            <x-wirekit::icon name="arrow-right" size="sm" />
+                        </x-slot:iconRight>
+                    </x-wirekit::button>
+                </x-wirekit::row>
+
+                <x-wirekit::grid cols="2 sm:3 lg:4" gap="md">
+                    @foreach ($this->latestProducts as $product)
+                        <livewire:product-card :product="$product" :key="'product-' . $product->id" />
+                    @endforeach
+                </x-wirekit::grid>
+            </x-wirekit::stack>
+
+            <x-wirekit::grid cols="1 md:2" gap="md" class="mt-12 sm:mt-16">
+                <x-wirekit::card surface="outline" class="flex flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
+                    <x-wirekit::stack gap="md">
+                        <x-wirekit::card surface="flat" intent="muted" class="w-14 h-14 rounded-xl">
+                            <x-wirekit::center class="h-full w-full text-foreground">
+                                <x-wirekit::icon name="gift" size="xl" />
+                            </x-wirekit::center>
                         </x-wirekit::card>
-                    </a>
-                @endforeach
-            </div>
-        </section>
-
-        <section class="mt-12 sm:mt-16">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">
-                        Najnovšie kúsky
-                    </h2>
-                    <p class="mt-2 text-sm text-muted-foreground sm:text-base">
-                        Čerstvé prírastky, ktoré si zaslúžia druhú šancu.
-                    </p>
-                </div>
-
-                <x-wirekit::button intent="neutral" surface="ghost" size="sm">
-                    Zobraziť všetky
-                    <x-slot:iconRight>
-                        <x-wirekit::icon name="arrow-right" size="sm" />
-                    </x-slot:iconRight>
-                </x-wirekit::button>
-            </div>
-
-            <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-                @foreach ($this->latestProducts as $product)
-                    <livewire:product-card :product="$product" :key="'product-' . $product->id" />
-                @endforeach
-            </div>
-        </section>
-
-        <section class="mt-12 grid gap-4 md:grid-cols-2 sm:mt-16">
-            <div class="flex flex-col justify-between gap-6 rounded-3xl border border-border bg-muted/20 p-6 sm:p-8">
-                <div>
-                    <div class="flex size-12 items-center justify-center rounded-2xl bg-card">
-                        <x-wirekit::icon name="gift" size="xl" />
-                    </div>
-                    <h2 class="mt-5 text-xl font-bold sm:text-2xl">
-                        Máš doma niečo navyše?
-                    </h2>
-                    <p class="mt-2 max-w-md text-sm leading-6 text-muted-foreground sm:text-base">
-                        Poteš niekoho ďalšieho. Predaj veci, ktoré už nepoužívaš,
-                        a uvoľni si miesto na nové.
-                    </p>
-                </div>
-
-                <div>
+                        <x-wirekit::heading level="2" size="xl" weight="bold" class="sm:text-2xl">
+                            Máš doma niečo navyše?
+                        </x-wirekit::heading>
+                        <x-wirekit::text size="sm" class="max-w-md leading-6 sm:text-base" intent="muted">
+                            Poteš niekoho ďalšieho. Predaj veci, ktoré už nepoužívaš, a uvoľni si miesto na nové.
+                        </x-wirekit::text>
+                    </x-wirekit::stack>
                     <x-wirekit::button>
                         Pridať inzerát
                         <x-slot:iconRight>
                             <x-wirekit::icon name="arrow-right" size="sm" />
                         </x-slot:iconRight>
                     </x-wirekit::button>
-                </div>
-            </div>
+                </x-wirekit::card>
 
-            <div class="flex flex-col justify-between gap-6 rounded-3xl border border-border bg-card p-6 sm:p-8">
-                <div>
-                    <div class="flex size-12 items-center justify-center rounded-2xl bg-muted/60">
-                        <x-wirekit::icon name="sparkles" size="xl" />
-                    </div>
-                    <h2 class="mt-5 text-xl font-bold sm:text-2xl">
-                        Nakupuj s dobrým pocitom
-                    </h2>
-                    <p class="mt-2 max-w-md text-sm leading-6 text-muted-foreground sm:text-base">
-                        Daj použitým veciam nový život. Menej odpadu,
-                        viac radosti a kúsky, ktoré majú čo ponúknuť.
-                    </p>
-                </div>
-
-                <div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                    <x-wirekit::icon name="arrow-path" size="sm" />
-                    <span>Každý kúsok môže mať nový príbeh.</span>
-                </div>
-            </div>
-        </section>
-    </main>
-</div>
+                <x-wirekit::card surface="outline" class="flex flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
+                    <x-wirekit::stack gap="md">
+                        <x-wirekit::card surface="flat" intent="muted" class="w-14 h-14 rounded-xl">
+                            <x-wirekit::center class="h-full w-full text-foreground">
+                                <x-wirekit::icon name="sparkles" size="xl" />
+                            </x-wirekit::center>
+                        </x-wirekit::card>
+                        <x-wirekit::heading level="2" size="xl" weight="bold" class="sm:text-2xl">
+                            Nakupuj s dobrým pocitom
+                        </x-wirekit::heading>
+                        <x-wirekit::text size="sm" class="max-w-md leading-6 sm:text-base" intent="muted">
+                            Daj použitým veciam nový život. Menej odpadu, viac radosti a kúsky, ktoré majú čo ponúknuť.
+                        </x-wirekit::text>
+                    </x-wirekit::stack>
+                    <x-wirekit::row align="center" gap="xs">
+                        <x-wirekit::icon name="arrow-path" size="sm" />
+                        <x-wirekit::text size="sm" weight="medium" intent="muted">
+                            Každý kúsok môže mať nový príbeh.
+                        </x-wirekit::text>
+                    </x-wirekit::row>
+                </x-wirekit::card>
+            </x-wirekit::grid>
+        </x-wirekit::stack>
+    </x-wirekit::container>
+</x-wirekit::stack>
