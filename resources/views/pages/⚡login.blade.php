@@ -40,6 +40,12 @@ new class extends Component {
         }
 
         session()->regenerate();
+
+        if (Auth::user()->isAdmin()) {
+            $this->redirect(route('admin.dashboard'), navigate: true);
+            return;
+        }
+
         $this->redirect(route('home'), navigate: true);
     }
 };

@@ -9,3 +9,5 @@ Route::livewire('/prihlasenie', 'pages::login')->name('login');
 
 Route::livewire('/kategoria/{category:slug}', 'pages::category')->name('category.show');
 Route::livewire('/kategoria/{category:slug}/{subcategory:slug}', 'pages::category')->name('subcategory.show');
+
+Route::livewire('/admin/dashboard', 'pages::admin.dashboard')->name('admin.dashboard')->middleware(['auth', 'admin']);
