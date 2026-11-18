@@ -8,7 +8,10 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 new class extends Component {
+    #[Validate('required|string|max:30')]
     public string $name = '';
+
+    #[Validate('required|string|email:rfc,dns|max:254|unique:users,email')]
     public string $email = '';
 
     #[Validate(['nullable', 'string', 'max:16', new RealPhoneNumber()])]
@@ -22,28 +25,6 @@ new class extends Component {
 
     #[Validate('accepted')]
     public bool $terms = false;
-
-    protected function rules(): array
-    {
-        return [
-            'name' => ['required', 'string', 'max:50'],
-            'email' => ['required', 'email', 'max:100'],
-            'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+[1-9]\d{6,14}$/'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'terms' => ['accepted'],
-        ];
-    }
-
-    protected function validationAttributes(): array
-    {
-        return [
-            'name' => 'meno a priezvisko',
-            'email' => 'e-mailová adresa',
-            'phone' => 'telefónne číslo',
-            'password' => 'Heslo',
-            'terms' => 'podmienky používania',
-        ];
-    }
 
     public function register(): void
     {
@@ -85,24 +66,23 @@ new class extends Component {
             <x-wirekit::card.body class="p-6 sm:p-8">
                 <x-wirekit::form id="register-form" wire:submit="register" novalidate>
                     <x-wirekit::stack gap="md">
-                        <x-wirekit::input label="Meno a priezvisko" name="name" wire:model.live.debounce.300ms="name"
+                        <x-wirekit::input label="Meno a priezvisko" name="name" wire:model.live.blur="name"
                             placeholder="Ján Novák" autocomplete="name" required />
 
                         <x-wirekit::input label="E-mailová adresa" name="email" type="email"
-                            wire:model.live.debounce.300ms="email" placeholder="jan.novak@gmail.com"
-                            autocomplete="email" required />
+                            wire:model.live.blur="email" placeholder="jan.novak@gmail.com" autocomplete="email"
+                            required />
 
-                        <x-wirekit::phone label="Telefónne číslo" name="phone" wire:model.live.debounce.300ms="phone" country="SK"
-                            :country-order="['SK', 'CZ', 'HU', 'PL', 'AT']" placeholder="900 123 456"
+                        <x-wirekit::phone label="Telefónne číslo" name="phone" wire:model.live.blur="phone"
+                            country="SK" :country-order="['SK', 'CZ', 'HU', 'PL', 'AT']" placeholder="900 123 456"
                             x-on:input="$el.value = $el.value.replace(/\D/g, '')" counter maxlength="12" />
 
-                        <x-wirekit::password-input label="Heslo" name="password"
-                            wire:model.live.debounce.300ms="password" autocomplete="new-password" :strength-meter="true"
+                        <x-wirekit::password-input label="Heslo" name="password" wire:model.live.blur="password"
+                            autocomplete="new-password" :strength-meter="true"
                             hint="Použite aspoň 8 znakov, kombináciu písmen, čísel a symbolov." required />
 
                         <x-wirekit::password-input label="Potvrdenie hesla" name="password_confirmation"
-                            wire:model.live.debounce.300ms="password_confirmation" autocomplete="new-password"
-                            required />
+                            wire:model.live.blur="password_confirmation" autocomplete="new-password" required />
 
                         <x-wirekit::checkbox name="terms" wire:model.live="terms" required>
                             <x-wirekit::text as="span" size="sm">

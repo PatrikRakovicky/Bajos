@@ -14,11 +14,12 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('username');
+            $table->string('role')->default('user');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('phone')->nullable();
             $table->string('profile_picture')->nullable();
-            $table->string('location');
+            $table->string('location')->nullable();
             $table->string('password');
             $table->rememberToken();
             $table->timestamps();

@@ -2,9 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\Category;
 use App\Models\Product;
-use App\Models\Subcategory;
 use App\Models\User;
 use App\Models\Review;
 use Illuminate\Database\Seeder;
@@ -18,8 +16,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $testUser = User::factory()->create([
-            'username' => 'testuser',
-            'email' => 'test@example.com',
+            'username' => 'admin',
+            'email' => 'admin@bajos.sk',
+            'password' => bcrypt('admin'),
+            'role' => 'admin',
         ]);
 
         $users = User::factory(9)->create();
@@ -40,24 +40,6 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        $electronics = Category::where('slug', 'elektronika')->firstOrFail();
-
-        $phones = Subcategory::where('category_id', $electronics->id)
-            ->where('slug', 'mobilne-telefony')
-            ->firstOrFail();
-
-        Product::create([
-            'user_id' => $testUser->id,
-            'category_id' => $electronics->id,
-            'subcategory_id' => $phones->id,
-            'name' => 'Poco X6 Pro',
-            'slug' => 'poco-x6-pro',
-            'description' => 'Mobilný telefón Poco X6 Pro, 16 GB RAM, 512 GB úložisko. Veľmi dobrý stav, plne funkčný.',
-            'price' => 329.00,
-            'status' => 'very_good',
-            'images' => null,
-        ]);
-
-        Product::factory(49)->create();
+        Product::factory(50)->create();
     }
 }
