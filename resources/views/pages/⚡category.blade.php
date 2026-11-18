@@ -45,7 +45,7 @@ new class extends Component {
     #[Computed]
     public function subcategories()
     {
-        return $this->category->subcategories()->orderBy('subcategory_name')->get();
+        return $this->category->subcategories()->orderBy('id')->get();
     }
 
     #[Computed]

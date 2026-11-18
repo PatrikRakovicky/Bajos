@@ -11,14 +11,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'user_id',
     'category_id',
     'subcategory_id',
-    'title',
+    'name',
+    'slug',
     'description',
     'price',
-    'image',
+    'status',
+    'images',
 ])]
 class Product extends Model
 {
     use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'images' => 'array',
+        ];
+    }
 
     public function user(): BelongsTo
     {

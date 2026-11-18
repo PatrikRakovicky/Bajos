@@ -116,7 +116,7 @@ return [
     'required_without_all' => ':attribute je povinné pole, ak žiadna z hodnôt :values nie je zadaná.',
     'same' => ':attribute a :other musia byť zhodné.',
     'size' => [
-        'array' => ':attribute musí obsahovaťmust :size položiek.',
+        'array' => ':attribute musí obsahovať :size položiek.',
         'file' => ':attribute musí mať veľkosť :size kB.',
         'numeric' => ':attribute musí byť :size.',
         'string' => ':attribute musí obsahovať :size znakov.',
@@ -165,6 +165,51 @@ return [
         'terms' => [
             'accepted' => 'Pred vytvorením účtu musíte súhlasiť s podmienkami používania.',
         ],
+
+        // --- Product form ---
+        'product_name' => [
+            'required' => 'Zadajte názov produktu.',
+            'max' => 'Názov produktu môže mať najviac :max znakov.',
+        ],
+        'product_description' => [
+            'required' => 'Zadajte popis produktu.',
+            'max' => 'Popis produktu môže mať najviac :max znakov.',
+        ],
+        'price' => [
+            'required' => 'Zadajte cenu produktu.',
+            'numeric' => 'Cena musí byť číslo.',
+            'min' => 'Cena nemôže byť záporná.',
+            'max' => 'Cena môže byť najviac :max €.',
+        ],
+        'status' => [
+            'required' => 'Vyberte stav produktu.',
+            'in' => 'Vybraný stav produktu nie je platný.',
+        ],
+        'category_id' => [
+            'required' => 'Vyberte kategóriu.',
+            'exists' => 'Vybraná kategória neexistuje.',
+        ],
+        'subcategory_id' => [
+            'required' => 'Vyberte podkategóriu.',
+            'exists' => 'Vybraná podkategória neexistuje.',
+        ],
+        'photos' => [
+            'required' => 'Nahrajte aspoň jednu fotografiu produktu.',
+            'min' => 'Nahrajte aspoň jednu fotografiu produktu.',
+            'max' => 'Môžete nahrať najviac :max fotografií.',
+        ],
+        'photos.*' => [
+            'image' => 'Súbor musí byť obrázok.',
+            'mimes' => 'Povolené formáty sú JPG, PNG alebo WebP.',
+            'max' => 'Fotografia môže mať najviac 5 MB.',
+            'uploaded' => 'Fotografiu sa nepodarilo nahrať.',
+        ],
+        'newPhotos.*' => [
+            'image' => 'Súbor musí byť obrázok.',
+            'mimes' => 'Povolené formáty sú JPG, PNG alebo WebP.',
+            'max' => 'Fotografia môže mať najviac 5 MB.',
+            'uploaded' => 'Fotografiu sa nepodarilo nahrať.',
+        ],
     ],
 
     'attributes' => [
@@ -174,5 +219,15 @@ return [
         'password' => 'heslo',
         'password_confirmation' => 'potvrdenie hesla',
         'terms' => 'podmienky používania',
+
+        'product_name' => 'názov produktu',
+        'product_description' => 'popis produktu',
+        'price' => 'cena',
+        'status' => 'stav produktu',
+        'category_id' => 'kategória',
+        'subcategory_id' => 'podkategória',
+        'photos' => 'fotografie produktu',
+        'photos.*' => 'fotografia produktu',
+        'newPhotos.*' => 'fotografia produktu',
     ],
 ];

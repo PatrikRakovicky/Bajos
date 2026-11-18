@@ -50,10 +50,12 @@ class DatabaseSeeder extends Seeder
             'user_id' => $testUser->id,
             'category_id' => $electronics->id,
             'subcategory_id' => $phones->id,
-            'title' => 'Poco X6 Pro',
+            'name' => 'Poco X6 Pro',
+            'slug' => 'poco-x6-pro',
             'description' => 'Mobilný telefón Poco X6 Pro, 16 GB RAM, 512 GB úložisko. Veľmi dobrý stav, plne funkčný.',
             'price' => 329.00,
-            'image' => null,
+            'status' => 'very_good',
+            'images' => null,
         ]);
 
         Product::factory(49)->create();

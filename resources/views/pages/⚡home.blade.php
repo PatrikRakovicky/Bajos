@@ -46,7 +46,7 @@ new class extends Component {
                             Objaviť ponuku
                         </x-wirekit::button>
 
-                        <x-wirekit::button size="lg" intent="neutral" surface="outline">
+                        <x-wirekit::button href="{{ route('create.product') }}" size="lg" intent="neutral" surface="outline">
                             <x-slot:iconLeft>
                                 <x-wirekit::icon name="plus-circle" size="sm" />
                             </x-slot:iconLeft>
@@ -115,7 +115,7 @@ new class extends Component {
                             Poteš niekoho ďalšieho. Predaj veci, ktoré už nepoužívaš, a uvoľni si miesto na nové.
                         </x-wirekit::text>
                     </x-wirekit::stack>
-                    <x-wirekit::button>
+                    <x-wirekit::button href="{{ route('create.product') }}">
                         Pridať inzerát
                         <x-slot:iconRight>
                             <x-wirekit::icon name="arrow-right" size="sm" />

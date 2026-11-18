@@ -13,10 +13,12 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('category_id')->constrained('categories');
             $table->foreignId('subcategory_id')->nullable()->constrained('subcategories');
-            $table->string('title', 100);
+            $table->string('name', 100);
+            $table->string('slug')->unique();
             $table->text('description');
             $table->decimal('price', 10, 2);
-            $table->string('image', 255)->nullable();
+            $table->string('status', 30);
+            $table->json('images')->nullable();
             $table->timestamps();
         });
     }
