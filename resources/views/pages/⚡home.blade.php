@@ -28,7 +28,7 @@ new class extends Component {
         <x-wirekit::stack gap="none">
             <x-wirekit::hero layout="lead" size="md" class="rounded-3xl p-6 sm:p-8">
                 <x-slot:title>
-                    Dobré veci si zaslúžia
+                    Dobré veci si zaslúžia 
                     <span class="block" style="color: var(--color-wk-accent) !important;">nový príbeh.</span>
                 </x-slot:title>
 

@@ -6,6 +6,8 @@ use App\Models\Category;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\File;
 
 class ProductFactory extends Factory
 {
@@ -26,7 +28,12 @@ class ProductFactory extends Factory
             'description' => fake()->paragraphs(2, true),
             'price' => fake()->randomFloat(2, 5, 2000),
             'status' => fake()->randomElement(['very_good', 'good', 'normal', 'bad', 'very_bad']),
-            'images' => [fake()->imageUrl(640, 480, 'technics', true)],
+            'images' => [
+                Storage::disk('public')->putFile(
+                    'products',
+                    new File(fake()->image())
+                ),
+            ],
         ];
     }
 }

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -37,7 +39,7 @@ class User extends Authenticatable
             $parts = preg_split('/\s+/', trim($this->username));
 
             return mb_strtoupper(
-                collect($parts)->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('')
+                collect($parts)->filter()->take(2)->map(fn($part) => mb_substr($part, 0, 1))->implode('')
             );
         });
     }
@@ -65,14 +67,20 @@ class User extends Authenticatable
     protected function averageRating(): Attribute
     {
         return Attribute::get(
-            fn () => round($this->reviewsReceived()->avg('rating') ?? 0, 1)
+            fn() => round($this->reviewsReceived()->avg('rating') ?? 0, 1)
         );
     }
 
     protected function totalReviews(): Attribute
     {
         return Attribute::get(
-            fn () => $this->reviewsReceived()->count()
+            fn() => $this->reviewsReceived()->count()
         );
+    }
+
+    #[Scope]
+    protected function search(Builder $query, string $term): void
+    {
+        $query->where('username', 'like', '%' . addcslashes($term, '%_\\') . '%')->orderBy('username');
     }
 }

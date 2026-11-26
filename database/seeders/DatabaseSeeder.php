@@ -15,16 +15,21 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
         ]);
 
-        $testUser = User::factory()->create([
+        $testUser1 = User::factory()->create([
             'username' => 'admin',
             'email' => 'admin@bajos.sk',
             'password' => bcrypt('admin'),
             'role' => 'admin',
         ]);
 
-        $users = User::factory(9)->create();
+        $testUser2 = User::factory()->create([
+            'username' => 'Fero',
+            'email' => 'fero@bajos.sk',
+            'password' => bcrypt('fero'),
+        ]);
 
-        $allUsers = $users->prepend($testUser);
+        $users = User::factory(9)->create();
+        $allUsers = $users->prepend($testUser2)->prepend($testUser1);
 
         foreach ($allUsers as $user) {
             $reviewers = $allUsers

@@ -34,6 +34,13 @@ class Product extends Model
         return $this->belongsTo(User::class);
     }
 
+    protected function getImageAttribute(): ?string
+    {
+        $image = $this->images[0] ?? null;
+
+        return $image ? asset('storage/' . $image) : null;
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

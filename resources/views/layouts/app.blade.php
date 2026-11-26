@@ -20,6 +20,12 @@
 
     @wirekitScripts
     @livewireScripts
+
+    @auth
+        @persist('chat')
+            <livewire:chat />
+        @endpersist
+    @endauth
 </body>
 
 </html>
