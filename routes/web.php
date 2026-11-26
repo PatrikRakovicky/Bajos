@@ -13,3 +13,5 @@ Route::livewire('/kategoria/{category:slug}/{subcategory:slug}', 'pages::categor
 Route::livewire('/produkt/vytvorit', 'pages::product.create')->name('create.product')->middleware('auth');
 
 Route::livewire('/admin/dashboard', 'pages::admin.dashboard')->name('admin.dashboard')->middleware(['auth', 'admin']);
+
+Route::livewire('/{user:id}/nastavenia', 'pages::user.settings')->name('user.settings')->middleware('auth');

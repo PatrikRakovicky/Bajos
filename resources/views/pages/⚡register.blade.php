@@ -45,7 +45,7 @@ new class extends Component {
         Auth::login($user);
         session()->regenerate();
 
-        $this->redirect(route('home'), navigate: true);
+        $this->redirect(route('home'));
     }
 };
 ?>
@@ -73,9 +73,9 @@ new class extends Component {
                             wire:model.live.blur="email" placeholder="jan.novak@gmail.com" autocomplete="email"
                             required />
 
-                        <x-wirekit::phone label="Telefónne číslo" name="phone" wire:model.live.blur="phone"
-                            country="SK" :country-order="['SK', 'CZ', 'HU', 'PL', 'AT']" placeholder="900 123 456"
-                            x-on:input="$el.value = $el.value.replace(/\D/g, '')" counter maxlength="12" />
+                        <x-wirekit::phone label="Telefónne číslo" name="phone" wire:model.live.blur="phone" country="SK"
+                            :country-order="['SK', 'CZ', 'HU', 'PL', 'AT']" placeholder="900 123 456"
+                            x-on:input="$el.value = $el.value.replace(/[^\d+]/g, '')" counter maxlength="16" />
 
                         <x-wirekit::password-input label="Heslo" name="password" wire:model.live.blur="password"
                             autocomplete="new-password" :strength-meter="true"

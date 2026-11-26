@@ -153,6 +153,7 @@ return [
         ],
         'phone' => [
             'regex' => 'Zadajte telefónne číslo v platnom formáte.',
+            'max' => 'Telefónne číslo môže mať najviac :max znakov.',
         ],
         'password' => [
             'required' => 'Zadajte heslo.',
@@ -164,6 +165,22 @@ return [
         ],
         'terms' => [
             'accepted' => 'Pred vytvorením účtu musíte súhlasiť s podmienkami používania.',
+        ],
+
+        // --- Profile page ---
+        'username' => [
+            'required' => 'Zadajte používateľské meno.',
+            'string' => 'Používateľské meno musí byť text.',
+            'max' => 'Používateľské meno môže mať najviac :max znakov.',
+        ],
+        'location' => [
+            'string' => 'Lokalita musí byť text.',
+            'max' => 'Lokalita môže mať najviac :max znakov.',
+        ],
+        'photo' => [
+            'image' => 'Profilová fotka musí byť obrázok.',
+            'max' => 'Profilová fotka môže mať najviac 2 MB.',
+            'uploaded' => 'Profilovú fotku sa nepodarilo nahrať.',
         ],
 
         // --- Product form ---
@@ -219,6 +236,10 @@ return [
         'password' => 'heslo',
         'password_confirmation' => 'potvrdenie hesla',
         'terms' => 'podmienky používania',
+
+        'username' => 'používateľské meno',
+        'location' => 'lokalita',
+        'photo' => 'profilová fotka',
 
         'product_name' => 'názov produktu',
         'product_description' => 'popis produktu',
