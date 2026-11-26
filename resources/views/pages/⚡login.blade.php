@@ -42,11 +42,11 @@ new class extends Component {
         session()->regenerate();
 
         if (Auth::user()->isAdmin()) {
-            $this->redirect(route('admin.dashboard'), navigate: true);
+            $this->redirect(route('admin.dashboard'));
             return;
         }
 
-        $this->redirect(route('home'), navigate: true);
+        $this->redirectIntended(route('home'));
     }
 };
 ?>

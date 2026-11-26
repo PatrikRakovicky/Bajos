@@ -1,43 +1,90 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
-new class extends Component {};
+new class extends Component {
+    public function logout(): void
+    {
+        Auth::guard('web')->logout();
+
+        session()->invalidate();
+        session()->regenerateToken();
+
+        $this->redirect(route('home'));
+    }
+};
 ?>
 
-<x-wirekit::navbar :sticky="true" class="px-4 sm:px-6 lg:px-8">
+<x-wirekit::navbar class="px-4 sm:px-6 lg:px-8">
     <x-slot:brand>
-        <x-wirekit::brand logo="/svg/bajos-logo.svg" darkLogo="/svg/bajos-logo-dark.svg"
-            aria-label="Bajoš domov" href="/" size="md" />
+        <x-wirekit::brand logo="/svg/bajos-logo.svg" darkLogo="/svg/bajos-logo-dark.svg" aria-label="Bajoš domov"
+            href="/" size="md" />
     </x-slot:brand>
 
     <div class="min-w-0 flex-1 px-4 sm:px-6">
-        <div class="relative w-full">
-            <x-wirekit::input aria-label="Hľadať" name="hladat" type="search" placeholder="Názov produktu"
-                class="w-full pr-12" />
-
-            <div class="absolute inset-y-0 right-1 flex items-center">
+        <x-wirekit::input type="search" name="hladat" aria-label="Hľadať" placeholder="Názov produktu" class="w-full">
+            <x-slot:trailing>
                 <x-wirekit::button type="button" intent="neutral" surface="ghost" size="sm" aria-label="Hľadať"
                     class="h-8 w-8 p-0">
                     <x-slot:iconLeft>
                         <x-wirekit::icon name="search" size="sm" />
                     </x-slot:iconLeft>
                 </x-wirekit::button>
-            </div>
-        </div>
+            </x-slot:trailing>
+        </x-wirekit::input>
     </div>
 
     <x-slot:actions>
-        <div class="flex shrink-0 items-center gap-2">
+        <x-wirekit::row gap="sm" class="shrink-0">
             <x-wirekit::theme-controller size="md" />
 
-            <x-wirekit::button href="{{ route('login') }}" type="button" intent="neutral" size="sm">
-                Prihlásiť sa
-            </x-wirekit::button>
+            @guest
+                <x-wirekit::button :href="route('login')" intent="neutral" size="sm">
+                    Prihlásiť sa
+                </x-wirekit::button>
 
-            <x-wirekit::button href="{{ route('register') }}" type="button" size="sm">
-                Registrovať sa
-            </x-wirekit::button>
-        </div>
+                <x-wirekit::button :href="route('register')" size="sm">
+                    Registrovať sa
+                </x-wirekit::button>
+            @endguest
+
+@auth
+    @php
+        $avatar = [
+            'initials' => auth()->user()->initials,
+            'fromInitials' => true,
+        ];
+
+        if (auth()->user()->profile_picture) {
+            $avatar['src'] = asset('storage/' . auth()->user()->profile_picture);
+        }
+    @endphp
+
+    <x-wirekit::dropdown placement="bottom-end">
+        <x-wirekit::dropdown.trigger>
+            <x-wirekit::profile
+                :avatar="$avatar"
+                :name="auth()->user()->username"
+                as="button"
+                class="hover:bg-transparent!"
+            />
+        </x-wirekit::dropdown.trigger>
+
+        <x-wirekit::dropdown.panel label="Účet">
+            <x-wirekit::dropdown.item href="{{ route('user.settings', auth()->user()) }}">
+                Nastavenia
+            </x-wirekit::dropdown.item>
+
+            <x-wirekit::dropdown.separator />
+
+            <x-wirekit::dropdown.item wire:click="logout" danger>
+                Odhlásiť sa
+            </x-wirekit::dropdown.item>
+        </x-wirekit::dropdown.panel>
+    </x-wirekit::dropdown>
+@endauth
+
+        </x-wirekit::row>
     </x-slot:actions>
 </x-wirekit::navbar>
