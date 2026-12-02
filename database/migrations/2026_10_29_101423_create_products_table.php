@@ -17,7 +17,13 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->text('description');
             $table->decimal('price', 10, 2);
-            $table->string('status', 30);
+            $table->enum('status', [
+                'very_good',
+                'good',
+                'normal',
+                'bad',
+                'very_bad',
+            ]);
             $table->json('images')->nullable();
             $table->timestamps();
         });

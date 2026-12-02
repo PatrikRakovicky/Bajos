@@ -112,17 +112,17 @@ new class extends Component {
                     <label for="profile-photo" role="button" tabindex="0" aria-label="Zmeniť profilovú fotku"
                         x-on:keydown.enter.prevent="$el.click()" x-on:keydown.space.prevent="$el.click()"
                         class="group relative block size-16 shrink-0 cursor-pointer overflow-hidden rounded-full
-           focus-visible:outline-2 focus-visible:outline-offset-2
-           focus-visible:outline-[var(--color-wk-ring)]">
+                               focus-visible:outline-2 focus-visible:outline-offset-2
+                               focus-visible:outline-[var(--color-wk-ring)]">
                         <x-wirekit::avatar :src="$this->previewUrl()" :initials="auth()->user()->initials" :alt="auth()->user()->username" from-initials
                             size="xl" />
 
                         <span
                             class="pointer-events-none absolute inset-0 flex items-center justify-center
-               rounded-full bg-black/40 text-white opacity-0
-               transition-opacity duration-200
-               group-hover:opacity-100
-               group-focus-visible:opacity-100">
+                                   rounded-full bg-black/40 text-white opacity-0
+                                   transition-opacity duration-200
+                                   group-hover:opacity-100
+                                   group-focus-visible:opacity-100">
                             <x-wirekit::icon name="edit" />
                         </span>
                     </label>
@@ -155,8 +155,8 @@ new class extends Component {
                         </x-wirekit::button>
                     </x-wirekit::row>
 
-                    <x-wirekit::phone label="Telefónne číslo" name="phone" wire:model.live.blur="phone" country="SK"
-                        :country-order="['SK', 'CZ', 'HU', 'PL', 'AT']" placeholder="900 123 456"
+                    <x-wirekit::phone label="Telefónne číslo" name="phone" :value="auth()->user()->phone"
+                        wire:model.live.blur="phone" country="SK" :country-order="['SK', 'CZ', 'HU', 'PL', 'AT']" placeholder="900 123 456"
                         x-on:input="$el.value = $el.value.replace(/[^\d+]/g, '')" counter maxlength="16" />
 
                     <x-wirekit::input label="Lokalita" name="location" wire:model.live.blur="location"

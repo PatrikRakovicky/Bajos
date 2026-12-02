@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Enums\ProductStatus;
 
 #[Fillable([
     'user_id',
@@ -26,6 +27,7 @@ class Product extends Model
     {
         return [
             'images' => 'array',
+            'status' => ProductStatus::class,
         ];
     }
 

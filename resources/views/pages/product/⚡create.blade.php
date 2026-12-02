@@ -9,6 +9,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use App\Enums\ProductStatus;
 
 new class extends Component {
     use WithFileUploads;
@@ -32,7 +33,7 @@ new class extends Component {
     #[Validate('required|numeric|min:0|max:10000')]
     public string $price = '';
 
-    #[Validate('required|in:very_good,good,normal,bad,very_bad')]
+    #[Validate('required|enum:' . ProductStatus::class)]
     public string $status = '';
 
     #[Validate('required|integer|exists:categories,id')]
@@ -74,20 +75,20 @@ new class extends Component {
     }
 
     public function updatedNewPhotos(): void
-{
-    try {
-        $this->validate(['newPhotos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120']);
-    } catch (ValidationException $e) {
-        $this->reset('newPhotos');
-        $this->dispatch('wirekit:file-upload-reset', id: 'photo-upload');
-        throw $e;
-    }
+    {
+        try {
+            $this->validate(['newPhotos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120']);
+        } catch (ValidationException $e) {
+            $this->reset('newPhotos');
+            $this->dispatch('wirekit:file-upload-reset', id: 'photo-upload');
+            throw $e;
+        }
 
-    $this->photos = array_slice([...$this->photos, ...$this->newPhotos], 0, 10);
-    $this->reset('newPhotos');
-    $this->resetValidation('photos');
-    $this->dispatch('wirekit:file-upload-reset', id: 'photo-upload');
-}
+        $this->photos = array_slice([...$this->photos, ...$this->newPhotos], 0, 10);
+        $this->reset('newPhotos');
+        $this->resetValidation('photos');
+        $this->dispatch('wirekit:file-upload-reset', id: 'photo-upload');
+    }
 
     public function removePhoto(int $index): void
     {
@@ -105,6 +106,24 @@ new class extends Component {
     {
         $this->reset('subcategory_id');
         $this->resetValidation('subcategory_id');
+    }
+
+    #[Computed]
+    public function statuses(): array
+    {
+        return collect(ProductStatus::cases())
+            ->mapWithKeys(
+                fn(ProductStatus $status) => [
+                    $status->value => $status->label(),
+                ],
+            )
+            ->all();
+    }
+
+    #[Computed]
+    public function selectedStatus(): ?ProductStatus
+    {
+        return ProductStatus::tryFrom($this->status);
     }
 
     public function save(): void
@@ -142,7 +161,6 @@ new class extends Component {
 
 <x-wirekit::center class="min-h-screen px-4 py-8">
     <x-wirekit::stack gap="lg" class="w-full max-w-5xl">
-
         <x-wirekit::stack gap="xs" align="center">
             <x-wirekit::heading level="1" size="2xl" weight="bold" align="center">Vytvoriť
                 produkt</x-wirekit::heading>
@@ -153,18 +171,14 @@ new class extends Component {
 
         <x-wirekit::card surface="outline">
             <x-wirekit::card.body class="p-5 sm:p-7">
-
                 <x-wirekit::wizard :steps="['Fotografie', 'Údaje o produkte', 'Náhľad']">
-
-                    {{-- Step 1: photos --}}
                     <x-wirekit::wizard.step :index="1" :complete="$this->photosOk">
                         <x-wirekit::stack gap="md">
                             <x-wirekit::heading level="2" size="lg">Fotografie produktu</x-wirekit::heading>
-
                             <x-wirekit::file-upload id="photo-upload" wire:model="newPhotos" name="photos" multiple
-    accept="image/jpeg,image/png,image/webp"
-    label="Presuňte fotografie sem alebo kliknite pre výber"
-    hint="JPG, PNG alebo WebP. Max. 5 MB na fotografiu." />
+                                accept="image/jpeg,image/png,image/webp"
+                                label="Presuňte fotografie sem alebo kliknite pre výber"
+                                hint="JPG, PNG alebo WebP. Max. 5 MB na fotografiu." />
 
                             <x-wirekit::text size="xs" intent="muted">
                                 Minimálne 1, maximálne 10 fotografií ({{ count($photos) }}/10).
@@ -199,11 +213,9 @@ new class extends Component {
                         </x-wirekit::stack>
                     </x-wirekit::wizard.step>
 
-                    {{-- Step 2: details --}}
                     <x-wirekit::wizard.step :index="2" :complete="$this->detailsOk">
                         <x-wirekit::stack gap="md">
                             <x-wirekit::heading level="2" size="lg">Údaje o produkte</x-wirekit::heading>
-
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <x-wirekit::stack gap="md">
                                     <x-wirekit::input label="Názov produktu" name="product_name"
@@ -229,37 +241,34 @@ new class extends Component {
                                         :options="$this->subcategories" :disabled="!$category_id" required />
 
                                     <x-wirekit::select label="Stav produktu" name="status" wire:model.live="status"
-                                        placeholder="Vyber stav produktu" required :options="[
-                                            'very_good' => 'Veľmi dobrý',
-                                            'good' => 'Dobrý',
-                                            'normal' => 'Normálny',
-                                            'bad' => 'Zlý',
-                                            'very_bad' => 'Veľmi zlý',
-                                        ]" />
+                                        placeholder="Vyber stav produktu" :options="$this->statuses" required />
                                 </x-wirekit::stack>
                             </div>
                         </x-wirekit::stack>
                     </x-wirekit::wizard.step>
 
-                    {{-- Step 3: preview --}}
                     <x-wirekit::wizard.step :index="3">
                         @php($seller = auth()->user())
-
                         <x-wirekit::stack gap="md" align="center">
                             <x-wirekit::heading level="2" size="lg">Náhľad produktu</x-wirekit::heading>
-
                             <div class="w-full max-w-sm">
-                                <x-wirekit::product-card :name="$product_name" :image="$this->previews[0]['src'] ?? null"
-                                    :image-alt="$product_name" :price="$price" currency="EUR" :description="$product_description">
+                                <x-wirekit::product-card :name="$product_name" :image="$this->previews[0]['src'] ?? null" :image-alt="$product_name"
+                                    :price="$price" currency="EUR" :description="$product_description">
                                     <x-slot:action>
                                         <x-wirekit::stack gap="sm">
-                                            <x-wirekit::row align="center" justify="between" gap="sm">
+                                            <x-wirekit::row align="center" justify="between" gap="sm" wrap>
                                                 <x-wirekit::badge intent="primary" size="sm">
                                                     {{ $this->categories[$category_id] ?? 'Bez kategórie' }}
                                                 </x-wirekit::badge>
 
-                                                <x-wirekit::date-separator :date="now()" />
+                                                @if ($this->selectedStatus)
+                                                    <x-wirekit::badge :intent="$this->selectedStatus->color()" size="sm">
+                                                        {{ $this->selectedStatus->label() }}
+                                                    </x-wirekit::badge>
+                                                @endif
                                             </x-wirekit::row>
+
+                                            <x-wirekit::date-separator :date="now()" />
 
                                             <x-wirekit::card surface="flat" class="h-full">
                                                 <x-wirekit::card.body>
@@ -301,7 +310,6 @@ new class extends Component {
                             </div>
                         </x-wirekit::stack>
                     </x-wirekit::wizard.step>
-
                     <x-slot:controls>
                         <x-wirekit::row justify="between" gap="sm" wrap class="mt-6">
                             <x-wirekit::button href="{{ route('home') }}" intent="secondary" surface="outline">
@@ -325,11 +333,8 @@ new class extends Component {
                             </x-wirekit::row>
                         </x-wirekit::row>
                     </x-slot:controls>
-
                 </x-wirekit::wizard>
-
             </x-wirekit::card.body>
         </x-wirekit::card>
-
     </x-wirekit::stack>
 </x-wirekit::center>

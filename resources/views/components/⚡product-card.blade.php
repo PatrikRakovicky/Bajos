@@ -8,7 +8,7 @@ new class extends Component {
 };
 ?>
 
-<x-wirekit::product-card :name="$product->title" :href="route('home')" :image="$product->image" :image-alt="$product->title" :price="$product->price"
+<x-wirekit::product-card :name="$product->name" :href="route('product.show', $product->slug)" :image="$product->image" :image-alt="$product->name" :price="$product->price"
     currency="EUR" :description="$product->description" class="transition-shadow duration-200 hover:shadow-xl">
     <x-slot:action>
         <x-wirekit::stack gap="sm">
