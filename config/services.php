@@ -28,6 +28,19 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secrets' => array_values(array_filter([
+            env('STRIPE_WEBHOOK_SECRET'),
+            env('STRIPE_CONNECT_WEBHOOK_SECRET'),
+        ])),
+    ],
+
+    'geolocation' => [
+        'enabled' => (bool) env('GEOLOCATION_ENABLED', true),
+        'dev_ip' => env('GEOLOCATION_DEV_IP'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -22,14 +22,14 @@ new class extends Component {
                 </x-wirekit::row>
             </a>
 
-            <x-wirekit::card href="#" surface="flat" chevron class="h-full">
+            <x-wirekit::card :href="$product->user ? route('user.show', $product->user) : null" surface="flat" chevron class="h-full">
                 <x-wirekit::card.body>
                     <x-wirekit::stack gap="sm">
                         <x-wirekit::row align="center" gap="sm">
-                            <x-wirekit::avatar :src="$product->user?->profile_picture" :initials="$product->user?->initials ?? 'P'" :alt="$product->user?->username ?? 'Neznámy predajca'" from-initials
+                            <x-wirekit::avatar :src="$product->user?->avatar_url" :initials="$product->user?->initials ?? 'P'" :alt="$product->user?->username ?? 'Neznámy predajca'" from-initials
                                 size="lg" />
 
-                            <x-wirekit::stack gap="2xs">
+                            <x-wirekit::stack gap="xs">
                                 <x-wirekit::text weight="semibold" truncate>
                                     {{ $product->user?->username ?? 'Neznámy predajca' }}
                                 </x-wirekit::text>
@@ -51,7 +51,7 @@ new class extends Component {
                             <x-wirekit::icon name="map-pin" size="sm" />
 
                             <x-wirekit::text size="xs" intent="muted">
-                                {{ $product->user->location }}
+                                {{ $product->user?->location }}
                             </x-wirekit::text>
                         </x-wirekit::row>
                     </x-wirekit::stack>

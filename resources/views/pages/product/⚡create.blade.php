@@ -10,6 +10,7 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use App\Enums\ProductStatus;
+use Illuminate\Validation\Rules\Enum;
 
 new class extends Component {
     use WithFileUploads;
@@ -33,7 +34,7 @@ new class extends Component {
     #[Validate('required|numeric|min:0|max:10000')]
     public string $price = '';
 
-    #[Validate('required|enum:' . ProductStatus::class)]
+    #[Validate(['required', new Enum(ProductStatus::class)])]
     public string $status = '';
 
     #[Validate('required|integer|exists:categories,id')]
@@ -274,10 +275,10 @@ new class extends Component {
                                                 <x-wirekit::card.body>
                                                     <x-wirekit::stack gap="sm">
                                                         <x-wirekit::row align="center" gap="sm">
-                                                            <x-wirekit::avatar :src="$seller?->profile_picture" :initials="$seller?->initials ?? 'P'"
+                                                            <x-wirekit::avatar :src="$seller?->avatar_url" :initials="$seller?->initials ?? 'P'"
                                                                 :alt="$seller?->username ?? 'Neznámy predajca'" from-initials size="lg" />
 
-                                                            <x-wirekit::stack gap="2xs">
+                                                            <x-wirekit::stack gap="xs">
                                                                 <x-wirekit::text weight="semibold" truncate>
                                                                     {{ $seller?->username ?? 'Neznámy predajca' }}
                                                                 </x-wirekit::text>
@@ -312,7 +313,7 @@ new class extends Component {
                     </x-wirekit::wizard.step>
                     <x-slot:controls>
                         <x-wirekit::row justify="between" gap="sm" wrap class="mt-6">
-                            <x-wirekit::button href="{{ route('home') }}" intent="secondary" surface="outline">
+                            <x-wirekit::button href="{{ route('home') }}" intent="neutral" surface="outline">
                                 Zrušiť
                             </x-wirekit::button>
 

@@ -25,6 +25,7 @@ return new class extends Migration
                 'very_bad',
             ]);
             $table->json('images')->nullable();
+            $table->timestamp('sold_at')->nullable()->index();
             $table->timestamps();
         });
     }

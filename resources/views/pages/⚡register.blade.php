@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\LocationLookup;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use App\Rules\RealPhoneNumber;
@@ -17,6 +18,9 @@ new class extends Component {
     #[Validate(['nullable', 'string', 'max:16', new RealPhoneNumber()])]
     public string $phone = '';
 
+    #[Validate('nullable|string|max:100')]
+    public string $location = '';
+
     #[Validate('required|string|min:8')]
     public string $password = '';
 
@@ -25,6 +29,11 @@ new class extends Component {
 
     #[Validate('accepted')]
     public bool $terms = false;
+
+    public function mount(LocationLookup $locations): void
+    {
+        $this->location = $locations->fromIp(request()->ip()) ?? '';
+    }
 
     public function register(): void
     {
@@ -40,6 +49,7 @@ new class extends Component {
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?: null,
             'password' => $validated['password'],
+            'location' => trim($validated['location']) ?: null,
         ]);
 
         Auth::login($user);
@@ -76,6 +86,10 @@ new class extends Component {
                         <x-wirekit::phone label="Telefónne číslo" name="phone" wire:model.live.blur="phone" country="SK"
                             :country-order="['SK', 'CZ', 'HU', 'PL', 'AT']" placeholder="900 123 456"
                             x-on:input="$el.value = $el.value.replace(/[^\d+]/g, '')" counter maxlength="16" />
+
+                        <x-wirekit::input label="Lokalita" name="location" wire:model.blur="location"
+                            placeholder="Dunajská Streda" autocomplete="address-level2"
+                            hint="Zistili sme ju približne, môžete ju zmeniť." />
 
                         <x-wirekit::password-input label="Heslo" name="password" wire:model.live.blur="password"
                             autocomplete="new-password" :strength-meter="true"

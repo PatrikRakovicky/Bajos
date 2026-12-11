@@ -3,9 +3,10 @@
 use App\Models\Category;
 use App\Models\Product;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Lazy;
 use Livewire\Component;
 
-new class extends Component {
+new #[Lazy] class extends Component {
     #[Computed]
     public function categories()
     {
@@ -16,12 +17,44 @@ new class extends Component {
     public function latestProducts()
     {
         return Product::with(['category', 'user'])
+            ->whereNull('sold_at')
             ->latest()
             ->take(8)
             ->get();
     }
 };
 ?>
+
+@placeholder
+<x-wirekit::container max="xl" class="py-8 sm:py-10">
+    <x-skeleton.page>
+        <x-skeleton.block class="h-72 w-full sm:h-80" rounded="3xl" />
+
+        <div class="mt-12 flex flex-col gap-4 sm:mt-16">
+            <div class="flex flex-col gap-2">
+                <x-skeleton.block class="h-8 w-56" />
+                <x-skeleton.block class="h-4 w-72 max-w-full" />
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                @for ($i = 0; $i < 6; $i++)
+                    <x-skeleton.block class="h-28 w-full" rounded="xl" />
+                @endfor
+            </div>
+        </div>
+
+        <div class="mt-12 flex flex-col gap-4 sm:mt-16">
+            <div class="flex items-end justify-between gap-4">
+                <div class="flex flex-col gap-2">
+                    <x-skeleton.block class="h-8 w-52" />
+                    <x-skeleton.block class="h-4 w-72 max-w-full" />
+                </div>
+                <x-skeleton.block class="h-8 w-32" />
+            </div>
+            <x-skeleton.product-grid :count="8" />
+        </div>
+    </x-skeleton.page>
+</x-wirekit::container>
+@endplaceholder
 
 <x-wirekit::stack>
     <x-wirekit::container max="xl" class="py-8 sm:py-10">
@@ -39,7 +72,7 @@ new class extends Component {
 
                 <x-slot:actions>
                     <x-wirekit::row class="flex-wrap" gap="sm">
-                        <x-wirekit::button size="lg">
+                        <x-wirekit::button href="{{ route('products.index') }}" wire:navigate size="lg">
                             <x-slot:iconLeft>
                                 <x-wirekit::icon name="shopping-bag" size="sm" />
                             </x-slot:iconLeft>
@@ -85,7 +118,7 @@ new class extends Component {
                         </x-wirekit::text>
                     </x-wirekit::stack>
 
-                    <x-wirekit::button intent="neutral" surface="ghost" size="sm">
+                    <x-wirekit::button href="{{ route('products.index') }}" wire:navigate intent="neutral" surface="ghost" size="sm">
                         Zobraziť všetky
                         <x-slot:iconRight>
                             <x-wirekit::icon name="arrow-right" size="sm" />
@@ -103,7 +136,7 @@ new class extends Component {
             <x-wirekit::grid cols="1 md:2" gap="md" class="mt-12 sm:mt-16">
                 <x-wirekit::card surface="outline" class="flex flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
                     <x-wirekit::stack gap="md">
-                        <x-wirekit::card surface="flat" intent="muted" class="w-14 h-14 rounded-xl">
+                        <x-wirekit::card surface="flat" intent="neutral" class="w-14 h-14 rounded-xl">
                             <x-wirekit::center class="h-full w-full text-foreground">
                                 <x-wirekit::icon name="gift" size="xl" />
                             </x-wirekit::center>
@@ -125,7 +158,7 @@ new class extends Component {
 
                 <x-wirekit::card surface="outline" class="flex flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
                     <x-wirekit::stack gap="md">
-                        <x-wirekit::card surface="flat" intent="muted" class="w-14 h-14 rounded-xl">
+                        <x-wirekit::card surface="flat" intent="neutral" class="w-14 h-14 rounded-xl">
                             <x-wirekit::center class="h-full w-full text-foreground">
                                 <x-wirekit::icon name="sparkles" size="xl" />
                             </x-wirekit::center>

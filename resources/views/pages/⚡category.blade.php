@@ -4,10 +4,11 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Subcategory;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Lazy;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new class extends Component {
+new #[Lazy] class extends Component {
     use WithPagination;
 
     public Category $category;
@@ -53,6 +54,7 @@ new class extends Component {
     {
         return Product::query()
             ->with(['category', 'subcategory', 'user'])
+            ->whereNull('sold_at')
             ->where('category_id', $this->category->id)
             ->when($this->subcategory, fn($q) => $q->where('subcategory_id', $this->subcategory->id))
             ->latest()
@@ -60,6 +62,26 @@ new class extends Component {
     }
 };
 ?>
+
+@placeholder
+<div class="min-h-screen bg-background text-foreground">
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <x-skeleton.page class="flex flex-col gap-8">
+            <x-skeleton.block class="h-4 w-60" />
+            <div class="flex flex-col gap-2">
+                <x-skeleton.block class="h-9 w-56" />
+                <x-skeleton.block class="h-4 w-32" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @for ($i = 0; $i < 5; $i++)
+                    <x-skeleton.block class="h-8 w-24" />
+                @endfor
+            </div>
+            <x-skeleton.product-grid :count="12" />
+        </x-skeleton.page>
+    </main>
+</div>
+@endplaceholder
 
 <div class="min-h-screen bg-background text-foreground">
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
@@ -106,7 +128,14 @@ new class extends Component {
                     </x-wirekit::card.body>
                 </x-wirekit::card>
             @else
-                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+                <div wire:loading.block wire:target="gotoPage,nextPage,previousPage">
+                    <x-skeleton.page>
+                        <x-skeleton.product-grid :count="12" />
+                    </x-skeleton.page>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
+                    wire:loading.remove wire:target="gotoPage,nextPage,previousPage">
                     @foreach ($this->products as $product)
                         <livewire:product-card :product="$product" :key="'product-' . $product->id" />
                     @endforeach

@@ -20,7 +20,7 @@
 
     @wirekitScripts
     @livewireScripts
-
+    <x-wirekit::toast-region />
     @auth
         @persist('chat')
             <livewire:chat />

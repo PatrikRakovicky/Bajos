@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -24,6 +26,15 @@ new class extends Component {
             throw $exception;
         }
 
+        $throttleKey = 'login:'.Str::lower($validated['email']).'|'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $this->addError('email', __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+            $this->reset('password');
+            $this->dispatch('wirekit:focus-invalid');
+            return;
+        }
+
         if (
             !Auth::attempt(
                 [
@@ -33,12 +44,14 @@ new class extends Component {
                 $validated['remember'],
             )
         ) {
+            RateLimiter::hit($throttleKey);
             $this->addError('email', __('auth.failed'));
             $this->reset('password');
             $this->dispatch('wirekit:focus-invalid');
             return;
         }
 
+        RateLimiter::clear($throttleKey);
         session()->regenerate();
 
         if (Auth::user()->isAdmin()) {

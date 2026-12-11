@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component {
@@ -12,6 +13,47 @@ new class extends Component {
         session()->regenerateToken();
 
         $this->redirect(route('home'));
+    }
+
+    #[Computed]
+    public function notifications(): array
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return [];
+        }
+
+        return $user
+            ->notifications()
+            ->latest()
+            ->limit(30)
+            ->get()
+            ->map(function ($n) {
+                $isDispute = in_array($n->data['kind'] ?? null, ['dispute_opened', 'payout_failed', 'chargeback_opened'], true);
+                $orderId = $n->data['order_id'] ?? null;
+
+                return [
+                    'id' => $n->id,
+                    'title' => $n->data['title'] ?? 'Upozornenie',
+                    'body' => $n->data['body'] ?? null,
+                    'type' => $n->data['type'] ?? 'Iné',
+                    'timeLabel' => $n->created_at->diffForHumans(),
+                    'read' => $n->read_at !== null,
+                    'href' => $n->data['href'] ?? ($isDispute ? route('admin.disputes') : ($orderId ? route('orders.show', $orderId) : null)),
+                ];
+            })
+            ->all();
+    }
+
+    public function markRead(string $id): void
+    {
+        auth()->user()?->unreadNotifications()->whereKey($id)->update(['read_at' => now()]);
+    }
+
+    public function markAllRead(): void
+    {
+        auth()->user()?->unreadNotifications()->update(['read_at' => now()]);
     }
 };
 ?>
@@ -49,41 +91,62 @@ new class extends Component {
                 </x-wirekit::button>
             @endguest
 
-@auth
-    @php
-        $avatar = [
-            'initials' => auth()->user()->initials,
-            'fromInitials' => true,
-        ];
+            @auth
+                @php
+                    $avatar = [
+                        'initials' => auth()->user()->initials,
+                        'fromInitials' => true,
+                    ];
 
-        if (auth()->user()->profile_picture) {
-            $avatar['src'] = asset('storage/' . auth()->user()->profile_picture);
-        }
-    @endphp
+                    if (auth()->user()->avatar_url) {
+                        $avatar['src'] = auth()->user()->avatar_url;
+                    }
+                @endphp
 
-    <x-wirekit::dropdown placement="bottom-end">
-        <x-wirekit::dropdown.trigger>
-            <x-wirekit::profile
-                :avatar="$avatar"
-                :name="auth()->user()->username"
-                as="button"
-                class="hover:bg-transparent!"
-            />
-        </x-wirekit::dropdown.trigger>
+                <x-wirekit::notification-center :items="$this->notifications"
+                    title="Upozornenia" empty-text="Zatiaľ žiadne upozornenia" wire:poll.30s
+                    x-on:notification-read="$wire.markRead($event.detail.id)"
+                    x-on:notification-read-all="$wire.markAllRead()" />
 
-        <x-wirekit::dropdown.panel label="Účet">
-            <x-wirekit::dropdown.item href="{{ route('user.settings', auth()->user()) }}">
-                Nastavenia
-            </x-wirekit::dropdown.item>
+                <x-wirekit::dropdown placement="bottom-end">
+                    <x-wirekit::dropdown.trigger>
+                        <x-wirekit::profile :avatar="$avatar" :name="auth()->user()->username" as="button"
+                            class="hover:bg-transparent!" />
+                    </x-wirekit::dropdown.trigger>
 
-            <x-wirekit::dropdown.separator />
+                    <x-wirekit::dropdown.panel label="Účet">
+                        <x-wirekit::dropdown.item href="{{ route('user.show', auth()->user()) }}">
+                            Môj profil
+                        </x-wirekit::dropdown.item>
 
-            <x-wirekit::dropdown.item wire:click="logout" danger>
-                Odhlásiť sa
-            </x-wirekit::dropdown.item>
-        </x-wirekit::dropdown.panel>
-    </x-wirekit::dropdown>
-@endauth
+                        <x-wirekit::dropdown.item href="{{ route('orders.index') }}">
+                            Moje objednávky
+                        </x-wirekit::dropdown.item>
+
+                        <x-wirekit::dropdown.item href="{{ route('wallet') }}">
+                            Peňaženka
+                        </x-wirekit::dropdown.item>
+
+                        <x-wirekit::dropdown.item href="{{ route('user.settings', auth()->user()) }}">
+                            Nastavenia
+                        </x-wirekit::dropdown.item>
+
+                        @if (auth()->user()->isAdmin())
+                            <x-wirekit::dropdown.separator />
+
+                            <x-wirekit::dropdown.item href="{{ route('admin.dashboard') }}">
+                                Admin
+                            </x-wirekit::dropdown.item>
+                        @endif
+
+                        <x-wirekit::dropdown.separator />
+
+                        <x-wirekit::dropdown.item wire:click="logout" danger>
+                            Odhlásiť sa
+                        </x-wirekit::dropdown.item>
+                    </x-wirekit::dropdown.panel>
+                </x-wirekit::dropdown>
+            @endauth
 
         </x-wirekit::row>
     </x-slot:actions>

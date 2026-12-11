@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Services\Payments\StripeGateway;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
+use Stripe\StripeClient;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -11,7 +15,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(StripeGateway::class, function (): StripeGateway {
+            $secret = (string) config('services.stripe.secret');
+
+            if (! str_starts_with($secret, 'sk_test_')) {
+                throw new RuntimeException('Set STRIPE_SECRET in .env to the Stripe sandbox key (sk_test_…).');
+            }
+
+            return new StripeGateway(new StripeClient($secret));
+        });
     }
 
     /**
@@ -19,6 +31,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        DB::prohibitDestructiveCommands($this->app->environment('production'));
     }
 }
