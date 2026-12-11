@@ -6,6 +6,7 @@ use App\Exceptions\EscrowException;
 use App\Models\Order;
 use App\Rules\ValidIban;
 use App\Services\Payments\PaymentGatewayException;
+use App\Services\Payments\PendingFunds;
 use App\Services\Payments\SellerBalance;
 use App\Services\Payments\SellerIdentity;
 use App\Services\SellerAccountService;
@@ -82,6 +83,78 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
 
             return null;
         }
+    }
+
+    /** @return list<PendingFunds> */
+    #[Computed]
+    public function pendingFunds(): array
+    {
+        try {
+            return app(SellerAccountService::class)->pendingFunds($this->seller);
+        } catch (PaymentGatewayException $e) {
+            report($e);
+
+            return [];
+        }
+    }
+
+    /** @return list<array{label: string, description: string}> */
+    #[Computed]
+    public function setupSteps(): array
+    {
+        $state = $this->seller->stripe_account_id ? $this->seller->stripe_account_state : null;
+
+        return [
+            ['label' => 'Tvoje údaje', 'description' => match ($state) {
+                null, SellerAccountState::Incomplete => 'Meno, dátum narodenia a adresa',
+                SellerAccountState::Failed => 'Treba ich opraviť',
+                default => 'Odoslané',
+            }],
+            ['label' => 'Overenie', 'description' => match ($state) {
+                SellerAccountState::Verifying => 'Práve prebieha',
+                SellerAccountState::DocumentRequired => 'Treba doklad totožnosti',
+                SellerAccountState::Active => 'Hotovo',
+                default => 'Zvyčajne pár minút',
+            }],
+            ['label' => 'Bankový účet', 'description' => filled($this->seller->bank_last4) ? 'Pridaný' : 'Stačí pri prvom výbere'],
+        ];
+    }
+
+    /** The wallet step the seller is on, or null when there is nothing left to set up. */
+    #[Computed]
+    public function setupStep(): ?int
+    {
+        return match ($this->seller->stripe_account_id ? $this->seller->stripe_account_state : null) {
+            null, SellerAccountState::Incomplete, SellerAccountState::Failed => 1,
+            SellerAccountState::Verifying, SellerAccountState::DocumentRequired => 2,
+            SellerAccountState::Active => filled($this->seller->bank_last4) ? null : 3,
+            SellerAccountState::Rejected => null,
+        };
+    }
+
+    /** Why the seller can't withdraw right now, or null when they can. */
+    #[Computed]
+    public function withdrawHint(): ?string
+    {
+        return match (true) {
+            ! $this->balance || $this->balance->availableCents > 0 => null,
+            $this->pendingFunds !== [] => 'Vybrať sa dá od '.$this->pendingFunds[0]->availableOn->format('j. n. Y').'.',
+            $this->balance->pendingCents > 0 => 'Peniaze sa ešte uvoľňujú, zvyčajne to trvá pár dní.',
+            $this->protectedCents > 0 => 'Čakáme, kým kupujúci potvrdí doručenie.',
+            default => 'Zatiaľ tu nemáš nič na výber.',
+        };
+    }
+
+    public function nextStep(Order $order): ?string
+    {
+        return match ($order->status) {
+            OrderStatus::Paid => 'Odošli tovar do '.$order->shipDeadline()?->format('j. n. Y').'.',
+            OrderStatus::Shipped => 'Čaká na potvrdenie kupujúcim, inak sa peniaze uvoľnia '.$order->auto_release_at?->format('j. n. Y').'.',
+            OrderStatus::Disputed => 'Spor posudzuje admin.',
+            OrderStatus::Releasing => 'Peniaze ti posielame do peňaženky.',
+            OrderStatus::Completed => 'Peniaze prišli do peňaženky.',
+            default => null,
+        };
     }
 
     /** @return list<\App\Services\Payments\SellerPayout> */
@@ -236,8 +309,14 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
 
     public function refreshStatus(SellerAccountService $sellers): void
     {
+        $previous = auth()->user()->stripe_account_state;
+
         try {
-            $sellers->refresh(auth()->user());
+            $seller = $sellers->refresh(auth()->user());
+
+            if ($previous !== SellerAccountState::Active && $seller->stripe_account_state === SellerAccountState::Active) {
+                $this->dispatch('wirekit-toast', variant: 'success', title: 'Overenie je hotové', message: 'Peňaženka je aktívna.');
+            }
         } catch (PaymentGatewayException $e) {
             report($e);
             $this->dispatch('wirekit-toast', variant: 'warning', message: 'Stav sa nepodarilo overiť. Skús to o chvíľu.');
@@ -248,7 +327,7 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
 
     private function forget(): void
     {
-        unset($this->seller, $this->balance, $this->withdrawals);
+        unset($this->seller, $this->balance, $this->pendingFunds, $this->setupSteps, $this->setupStep, $this->withdrawHint, $this->withdrawals);
     }
 };
 ?>
@@ -322,6 +401,23 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
             </x-wirekit::alert>
         @endif
 
+        @if ($verificationRetry === 'hotovo' && $state === SellerAccountState::Active)
+            <x-wirekit::alert intent="success" title="Overenie je hotové">
+                Tvoja totožnosť je overená a peňaženka je aktívna.
+            </x-wirekit::alert>
+        @endif
+
+        @if ($this->setupStep !== null)
+            <x-wirekit::card surface="outline" class="rounded-3xl">
+                <x-wirekit::card.body class="p-6">
+                    <x-wirekit::stack gap="lg">
+                        <x-wirekit::heading level="2" size="lg" weight="semibold">Nastavenie peňaženky</x-wirekit::heading>
+                        <x-wirekit::stepper :steps="$this->setupSteps" :current="$this->setupStep" aria-label="Nastavenie peňaženky" />
+                    </x-wirekit::stack>
+                </x-wirekit::card.body>
+            </x-wirekit::card>
+        @endif
+
         @if ($seller->hasActiveBalance())
             <x-wirekit::card surface="outline" class="rounded-3xl">
                 <x-wirekit::card.body class="p-6">
@@ -334,8 +430,12 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
                                 @else
                                     <x-wirekit::text intent="muted">Zostatok sa nepodarilo načítať.</x-wirekit::text>
                                 @endif
+                                @if ($this->withdrawHint)
+                                    <x-wirekit::text size="sm" intent="muted" id="withdraw-hint">{{ $this->withdrawHint }}</x-wirekit::text>
+                                @endif
                             </x-wirekit::stack>
-                            <x-wirekit::button intent="primary" size="lg" wire:click="withdraw" loading
+                            <x-wirekit::button intent="primary" size="lg" wire:click="withdraw" loading-target="withdraw"
+                                :aria-describedby="$this->withdrawHint ? 'withdraw-hint' : null"
                                 :disabled="! $this->balance || $this->balance->availableCents < 1">
                                 Vybrať na účet
                             </x-wirekit::button>
@@ -350,7 +450,14 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
                                     <x-wirekit::text size="sm" weight="semibold">Čoskoro dostupné</x-wirekit::text>
                                 </x-wirekit::row>
                                 <x-wirekit::price :amount="$this->balance?->pendingCents ?? 0" :currency="$currency" :minor-units="true" />
-                                <x-wirekit::text size="xs" intent="muted">Tvoje peniaze, na výber sa uvoľnia o pár dní.</x-wirekit::text>
+                                @forelse ($this->pendingFunds as $funds)
+                                    <x-wirekit::text size="xs" intent="muted" wire:key="pending-{{ $funds->availableOn->toDateString() }}">
+                                        <x-wirekit::price :amount="$funds->amountCents" :currency="$currency" :minor-units="true" size="sm" />
+                                        od {{ $funds->availableOn->format('j. n. Y') }}
+                                    </x-wirekit::text>
+                                @empty
+                                    <x-wirekit::text size="xs" intent="muted">Po predaji sa peniaze uvoľnia na výber o pár dní.</x-wirekit::text>
+                                @endforelse
                             </x-wirekit::stack>
                             <x-wirekit::stack gap="xs">
                                 <x-wirekit::row gap="xs" align="center">
@@ -400,7 +507,7 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
             </x-wirekit::card>
         @endif
 
-        @if (! $seller->hasActiveBalance() || in_array($state, [SellerAccountState::Failed, SellerAccountState::DocumentRequired, SellerAccountState::Incomplete], true))
+        @if (! $seller->hasActiveBalance() || in_array($state, [SellerAccountState::Failed, SellerAccountState::DocumentRequired, SellerAccountState::Incomplete, SellerAccountState::Verifying], true))
             <x-wirekit::card surface="outline" class="rounded-3xl">
                 <x-wirekit::card.body class="p-6">
                     @if ($state === SellerAccountState::Rejected)
@@ -409,6 +516,14 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
                         </x-wirekit::alert>
                     @elseif ($state === SellerAccountState::DocumentRequired)
                         <x-wirekit::stack gap="md" align="start">
+                            @if ($verificationRetry === 'hotovo')
+                                <div class="w-full" wire:poll.10s="refreshStatus">
+                                    <x-wirekit::alert intent="info" title="Overenie ešte nie je dokončené">
+                                        Ak si doklad práve nahral, kontrola môže chvíľu trvať a stránka sa obnoví sama.
+                                        Ak si ho nenahral, pokračuj tlačidlom nižšie.
+                                    </x-wirekit::alert>
+                                </div>
+                            @endif
                             <x-wirekit::row gap="sm" align="start">
                                 <x-wirekit::icon-tile icon="badge" />
                                 <x-wirekit::stack gap="xs">
@@ -420,7 +535,7 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
                                     </x-wirekit::text>
                                 </x-wirekit::stack>
                             </x-wirekit::row>
-                            <x-wirekit::button intent="primary" wire:click="verify" loading>
+                            <x-wirekit::button intent="primary" wire:click="verify" loading-target="verify">
                                 <x-slot:iconLeft><x-wirekit::icon name="shield-check" size="sm" /></x-slot:iconLeft>
                                 Overiť totožnosť
                             </x-wirekit::button>
@@ -481,9 +596,9 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
                     @else
                         <x-wirekit::stack gap="md" align="start" wire:poll.5s="refreshStatus">
                             <x-wirekit::alert intent="info" title="Overujeme tvoje údaje">
-                                Zvyčajne to trvá pár sekúnd až minút, stránka sa obnoví sama. Potom ti peniaze z predajov prídu do peňaženky.
+                                Zvyčajne to trvá pár sekúnd až minút a nemusíš nič robiť. Stránka sa obnoví sama a keď overenie skončí, dáme ti vedieť.
                             </x-wirekit::alert>
-                            <x-wirekit::button surface="outline" intent="neutral" wire:click="refreshStatus" loading>Obnoviť stav</x-wirekit::button>
+                            <x-wirekit::button surface="outline" intent="neutral" wire:click="refreshStatus" loading-target="refreshStatus">Obnoviť stav</x-wirekit::button>
                         </x-wirekit::stack>
                     @endif
                 </x-wirekit::card.body>
@@ -552,6 +667,9 @@ new #[Lazy] #[Title('Peňaženka')] class extends Component {
                                     <x-wirekit::table.td hide-below="md">{{ $order->product_name }}</x-wirekit::table.td>
                                     <x-wirekit::table.td>
                                         <x-wirekit::badge :intent="$order->status->color()" size="sm">{{ $order->status->label() }}</x-wirekit::badge>
+                                        @if ($hint = $this->nextStep($order))
+                                            <x-wirekit::text size="xs" intent="muted" class="mt-1">{{ $hint }}</x-wirekit::text>
+                                        @endif
                                     </x-wirekit::table.td>
                                     <x-wirekit::table.td align="right">
                                         <x-wirekit::price :amount="$order->seller_amount_cents" :currency="$order->currency" :minor-units="true" />

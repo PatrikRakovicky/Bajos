@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Enums\SellerAccountState;
 use App\Models\User;
 use App\Rules\ValidIban;
+use App\Services\Payments\PendingFunds;
 use App\Services\SellerAccountService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SellerBalanceTest extends TestCase
@@ -142,9 +145,87 @@ class SellerBalanceTest extends TestCase
         Livewire::actingAs($seller)->test('pages::wallet')
             ->assertSee('Over svoju totožnosť')
             ->call('verify')
-            ->assertRedirect('https://connect.stripe.test/setup/acct_1?return='.urlencode(route('wallet')));
+            ->assertRedirect('https://connect.stripe.test/setup/acct_1?return='.urlencode(route('wallet', ['overenie' => 'hotovo'])));
 
         $this->assertSame(['acct_1'], $this->gateway()->verificationLinks);
+    }
+
+    #[DataProvider('setupSteps')]
+    public function test_stepper_shows_where_the_seller_is(?SellerAccountState $state, ?string $bankLast4, ?int $step): void
+    {
+        $seller = User::factory()->create([
+            'stripe_account_id' => $state ? 'acct_1' : null,
+            'stripe_account_state' => $state,
+            'stripe_transfers_enabled' => $state === SellerAccountState::Active,
+            'bank_last4' => $bankLast4,
+        ]);
+        $this->gateway()->sellerState = $state ?? SellerAccountState::Active;
+
+        $page = Livewire::actingAs($seller)->test('pages::wallet');
+
+        $this->assertSame($step, $page->instance()->setupStep);
+        $step ? $page->assertSee('Nastavenie peňaženky') : $page->assertDontSee('Nastavenie peňaženky');
+    }
+
+    /** @return array<string, array{?SellerAccountState, ?string, ?int}> */
+    public static function setupSteps(): array
+    {
+        return [
+            'not started' => [null, null, 1],
+            'incomplete' => [SellerAccountState::Incomplete, null, 1],
+            'failed' => [SellerAccountState::Failed, null, 1],
+            'verifying' => [SellerAccountState::Verifying, null, 2],
+            'document required' => [SellerAccountState::DocumentRequired, null, 2],
+            'active without bank' => [SellerAccountState::Active, null, 3],
+            'all done' => [SellerAccountState::Active, '7541', null],
+            'rejected' => [SellerAccountState::Rejected, null, null],
+        ];
+    }
+
+    public function test_seller_returning_from_stripe_is_told_the_result(): void
+    {
+        $seller = User::factory()->create(['stripe_account_id' => 'acct_1', 'stripe_account_state' => SellerAccountState::DocumentRequired]);
+        $this->gateway()->sellerState = SellerAccountState::DocumentRequired;
+
+        $page = Livewire::withQueryParams(['overenie' => 'hotovo'])->actingAs($seller)->test('pages::wallet')
+            ->assertSee('Overenie ešte nie je dokončené');
+
+        $this->gateway()->sellerState = SellerAccountState::Active;
+
+        $page->call('refreshStatus')
+            ->assertDispatched('wirekit-toast', variant: 'success')
+            ->assertSee('Overenie je hotové')
+            ->assertDontSee('Overenie ešte nie je dokončené');
+    }
+
+    public function test_status_stays_visible_while_stripe_rechecks_an_active_wallet(): void
+    {
+        $seller = $this->seller();
+        $seller->forceFill(['stripe_account_state' => SellerAccountState::Verifying])->save();
+        $this->gateway()->sellerState = SellerAccountState::Verifying;
+        $this->gateway()->transfersEnabled = true;
+
+        Livewire::actingAs($seller)->test('pages::wallet')
+            ->assertSee('Dostupné na výber')
+            ->assertSee('Overujeme tvoje údaje');
+    }
+
+    public function test_wallet_says_when_pending_money_can_be_withdrawn(): void
+    {
+        $this->gateway()->pendingFunds = [new PendingFunds(200, CarbonImmutable::parse('2026-12-18'))];
+
+        Livewire::actingAs($this->seller())->test('pages::wallet')
+            ->assertSee('Vybrať sa dá od 18. 12. 2026.')
+            ->assertSee('od 18. 12. 2026');
+    }
+
+    public function test_sale_says_what_happens_next(): void
+    {
+        $order = $this->shippedOrder();
+
+        Livewire::actingAs($order->seller)->test('pages::wallet')
+            ->assertSee('Čaká na potvrdenie kupujúcim')
+            ->assertSee('Čakáme, kým kupujúci potvrdí doručenie.');
     }
 
     public function test_expired_verification_link_is_replaced(): void

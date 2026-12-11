@@ -289,7 +289,7 @@ new #[Lazy] #[Title('Objednávka')] class extends Component {
             @case(OrderStatus::Completed)
                 @if ($this->isSeller)
                     <x-wirekit::alert intent="success" title="Peniaze máš v peňaženke">
-                        Na bankový účet si ich vyberieš v
+                        Na bankový účet sa dajú vybrať zvyčajne do pár dní. Presný dátum uvidíš v
                         <x-wirekit::link href="{{ route('wallet') }}" wire:navigate>peňaženke</x-wirekit::link>.
                     </x-wirekit::alert>
                 @endif

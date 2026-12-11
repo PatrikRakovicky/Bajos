@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Payments\CheckoutSession;
 use App\Services\Payments\CheckoutState;
 use App\Services\Payments\PaymentGatewayException;
+use App\Services\Payments\PendingFunds;
 use App\Services\Payments\SellerAccountStatus;
 use App\Services\Payments\SellerBalance;
 use App\Services\Payments\SellerIdentity;
@@ -26,6 +27,8 @@ class FakeStripeGateway extends StripeGateway
     public bool $failRefunds = false;
 
     public SellerAccountState $sellerState = SellerAccountState::Active;
+
+    public ?bool $transfersEnabled = null;
 
     /** @var array<string, SellerIdentity> */
     public array $identities = [];
@@ -49,6 +52,9 @@ class FakeStripeGateway extends StripeGateway
     public array $transfers = [];
 
     public array $balances = [];
+
+    /** @var list<PendingFunds> */
+    public array $pendingFunds = [];
 
     /** @var list<SellerPayout> */
     public array $payouts = [];
@@ -133,7 +139,7 @@ class FakeStripeGateway extends StripeGateway
 
     public function sellerAccountStatus(string $accountId): SellerAccountStatus
     {
-        $transfers = $this->sellerState === SellerAccountState::Active;
+        $transfers = $this->transfersEnabled ?? $this->sellerState === SellerAccountState::Active;
 
         $iban = $this->bankAccounts[$accountId] ?? null;
 
@@ -142,7 +148,12 @@ class FakeStripeGateway extends StripeGateway
 
     public function sellerBalance(string $accountId, string $currency): SellerBalance
     {
-        return new SellerBalance($this->balances[$accountId] ?? 0, 0, $currency);
+        return new SellerBalance($this->balances[$accountId] ?? 0, array_sum(array_column($this->pendingFunds, 'amountCents')), $currency);
+    }
+
+    public function pendingFunds(string $accountId, string $currency): array
+    {
+        return $this->pendingFunds;
     }
 
     public function withdraw(string $accountId, int $amountCents, string $currency): SellerPayout

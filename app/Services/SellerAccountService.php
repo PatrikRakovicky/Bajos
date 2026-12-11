@@ -7,6 +7,7 @@ use App\Exceptions\EscrowException;
 use App\Models\User;
 use App\Notifications\AccountNotification;
 use App\Services\Payments\PaymentGatewayException;
+use App\Services\Payments\PendingFunds;
 use App\Services\Payments\SellerBalance;
 use App\Services\Payments\SellerIdentity;
 use App\Services\Payments\SellerPayout;
@@ -61,7 +62,7 @@ class SellerAccountService
         try {
             return $this->gateway->verificationUrl(
                 $seller->stripe_account_id,
-                returnUrl: route('wallet'),
+                returnUrl: route('wallet', ['overenie' => 'hotovo']),
                 refreshUrl: route('wallet', ['overenie' => 'znova']),
             );
         } catch (PaymentGatewayException $e) {
@@ -130,6 +131,12 @@ class SellerAccountService
 
             throw new EscrowException('Výber sa nepodaril. Skús to o chvíľu znova.');
         }
+    }
+
+    /** @return list<PendingFunds> */
+    public function pendingFunds(User $seller): array
+    {
+        return $seller->hasActiveBalance() ? $this->gateway->pendingFunds($seller->stripe_account_id, config('marketplace.currency')) : [];
     }
 
     /** @return list<SellerPayout> */

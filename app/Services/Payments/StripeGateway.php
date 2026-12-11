@@ -192,6 +192,20 @@ class StripeGateway
         return new SellerBalance($sum($balance->available), $sum($balance->pending), $currency);
     }
 
+    /** @return list<PendingFunds> */
+    public function pendingFunds(string $accountId, string $currency): array
+    {
+        $transactions = $this->call(fn () => $this->stripe->balanceTransactions->all(['limit' => 100], ['stripe_account' => $accountId]));
+
+        return collect($transactions->data)
+            ->filter(fn ($transaction): bool => $transaction->status === 'pending' && $transaction->currency === strtolower($currency) && $transaction->net > 0)
+            ->groupBy(fn ($transaction): string => CarbonImmutable::createFromTimestamp($transaction->available_on, config('app.timezone'))->toDateString())
+            ->sortKeys()
+            ->map(fn ($group, string $date): PendingFunds => new PendingFunds((int) $group->sum('net'), CarbonImmutable::parse($date)))
+            ->values()
+            ->all();
+    }
+
     public function withdraw(string $accountId, int $amountCents, string $currency): SellerPayout
     {
         $payout = $this->call(fn () => $this->stripe->payouts->create([

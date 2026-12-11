@@ -379,7 +379,7 @@ class EscrowService
 
         $this->notify($order->seller_id, 'sale_completed', 'Predaj', $order,
             'Peniaze máš v peňaženke',
-            "{$order->product_name}: {$this->money($order->seller_amount_cents)} je v tvojej peňaženke. Vybrať na účet ich môžeš kedykoľvek.");
+            "{$order->product_name}: {$this->money($order->seller_amount_cents)} je v tvojej peňaženke. Kedy sa dajú vybrať na účet, uvidíš v peňaženke.");
 
         return $order;
     }
