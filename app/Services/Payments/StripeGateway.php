@@ -134,7 +134,7 @@ class StripeGateway
         return $this->call(fn () => $this->stripe->accountLinks->create([
             'account' => $accountId,
             'type' => 'account_onboarding',
-            'collection_options' => ['fields' => 'currently_due'],
+            'collection_options' => ['fields' => 'eventually_due'],
             'return_url' => $returnUrl,
             'refresh_url' => $refreshUrl,
         ]))->url;
